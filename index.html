@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unsubscribe - The Kingston Agency</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 16px;
+            padding: 48px 32px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 32px;
+            color: #1a202c;
+            margin-bottom: 16px;
+        }
+        
+        .email-display {
+            background: #f7fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin: 24px 0;
+            font-family: 'Courier New', monospace;
+            color: #2d3748;
+            font-size: 14px;
+            word-break: break-all;
+        }
+        
+        .message {
+            color: #4a5568;
+            line-height: 1.6;
+            margin: 24px 0;
+        }
+        
+        .success {
+            color: #38a169;
+            font-weight: 600;
+        }
+        
+        .error {
+            color: #e53e3e;
+            font-weight: 600;
+        }
+        
+        button {
+            background: #e53e3e;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 14px 32px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 16px;
+        }
+        
+        button:hover {
+            background: #c53030;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(229, 62, 62, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button:disabled {
+            background: #cbd5e0;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .footer {
+            margin-top: 32px;
+            color: #718096;
+            font-size: 14px;
+        }
+        
+        .footer a {
+            color: #667eea;
+            text-decoration: none;
+        }
+        
+        .footer a:hover {
+            text-decoration: underline;
+        }
+        
+        #loading {
+            display: none;
+            margin: 20px 0;
+        }
+        
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Unsubscribe</h1>
+        
+        <div id="content">
+            <div class="message">
+                You're about to unsubscribe this email address from all future communications:
+            </div>
+            
+            <div class="email-display" id="emailDisplay">
+                Loading...
+            </div>
+            
+            <div class="message" id="confirmMessage">
+                You won't receive any more emails from us. We're sorry to see you go.
+            </div>
+            
+            <button id="unsubBtn" onclick="unsubscribe()">Confirm Unsubscribe</button>
+        </div>
+        
+        <div id="loading">
+            <div class="spinner"></div>
+        </div>
+        
+        <div class="footer">
+            <p>The Kingston Agency | <a href="https://thekingstonagency.io">thekingstonagency.io</a></p>
+        </div>
+    </div>
+
+    <script>
+        // Get email from URL parameter
+        const urlParams = new URLSearchParams(window.location.search);
+        const email = urlParams.get('email');
+        
+        if (!email) {
+            document.getElementById('content').innerHTML = '<div class="message error">No email address provided.</div>';
+        } else {
+            document.getElementById('emailDisplay').textContent = email;
+        }
+        
+        async function unsubscribe() {
+            const btn = document.getElementById('unsubBtn');
+            const content = document.getElementById('content');
+            const loading = document.getElementById('loading');
+            
+            btn.disabled = true;
+            content.style.display = 'none';
+            loading.style.display = 'block';
+            
+            try {
+                const response = await fetch('/api/unsubscribe', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ email: email })
+                });
+                
+                const result = await response.json();
+                
+                loading.style.display = 'none';
+                
+                if (result.success) {
+                    content.innerHTML = `
+                        <div class="message success">
+                            ✅ Successfully unsubscribed
+                        </div>
+                        <div class="email-display">${email}</div>
+                        <div class="message">
+                            You won't receive any more emails from us.
+                        </div>
+                    `;
+                } else {
+                    content.innerHTML = `
+                        <div class="message error">
+                            ❌ Something went wrong. Please try again or contact support@thekingstonagency.io
+                        </div>
+                    `;
+                }
+                
+                content.style.display = 'block';
+                
+            } catch (error) {
+                loading.style.display = 'none';
+                content.innerHTML = `
+                    <div class="message error">
+                        ❌ Error: ${error.message}
+                    </div>
+                `;
+                content.style.display = 'block';
+            }
+        }
+    </script>
+</body>
+</html>
